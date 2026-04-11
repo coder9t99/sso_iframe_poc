@@ -82,5 +82,6 @@ module.exports = (req, res) => {
     });
   </script>
 </body>
-  \`);
+</html>
+  `);
 };
