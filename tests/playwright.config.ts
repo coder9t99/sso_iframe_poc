@@ -12,16 +12,21 @@ export default defineConfig({
     baseURL: 'https://app.local',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    ignoreHTTPSErrors: true
+    ignoreHTTPSErrors: true,
+    acceptDownloads: true
   },
+  timeout: 30000,
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        ignoreHTTPSErrors: true,
+      },
     },
   ],
   webServer: {
-    command: 'docker-compose up',
+    command: 'docker compose up',
     port: 443,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
