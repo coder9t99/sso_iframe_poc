@@ -24,6 +24,26 @@ app.engine('html', (filepath, data, callback) => {
   });
 });
 
+// Set findAccount callback BEFORE initializing Provider
+configuration.findAccount = (ctx, id) => {
+  const account = accounts.findById(id);
+  if (!account) {
+    return undefined;
+  }
+  // Return account object with claims method
+  return {
+    accountId: id,
+    claims: (use, scope) => {
+      return {
+        sub: account.userId,
+        name: account.name,
+        email: account.email,
+        email_verified: true
+      };
+    }
+  };
+};
+
 // Initialize OIDC Provider
 const oidc = new Provider(issuer, configuration);
 
@@ -70,26 +90,6 @@ app.post('/login', (req, res) => {
   // Fallback redirect (should not reach here in normal flow)
   res.redirect('/');
 });
-
-// Add findAccount callback to configuration
-configuration.findAccount = (ctx, id) => {
-  const account = accounts.findById(id);
-  if (!account) {
-    return undefined;
-  }
-  // Return account object with claims method
-  return {
-    accountId: id,
-    claims: (use, scope) => {
-      return {
-        sub: account.userId,
-        name: account.name,
-        email: account.email,
-        email_verified: true
-      };
-    }
-  };
-};
 
 // Mount OIDC provider routes
 app.use(oidc.routes());
