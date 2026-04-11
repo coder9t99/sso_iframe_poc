@@ -1,0 +1,9 @@
+{
+  "name": "elemnta-sso-poc",
+  "version": "1.0.0",
+  "description": "Cross-Domain Silent SSO POC with Playwright E2E Tests",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}
