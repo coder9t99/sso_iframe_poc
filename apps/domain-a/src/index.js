@@ -105,12 +105,18 @@ app.get('/auth/login', async (req, res, next) => {
     req.session.state = state;
     req.session.nonce = nonce;
 
-    const authorizationUrl = client.authorizationUrl({
+    let authorizationUrl = client.authorizationUrl({
       scope: 'openid profile email',
       state,
       nonce,
       response_mode: 'form_post'
     });
+
+    // For browser redirect: replace internal Docker URL with external HTTPS URL
+    authorizationUrl = authorizationUrl.replace(
+      'http://sso-domain-c:3003',
+      'https://idp.local'
+    );
 
     res.redirect(authorizationUrl);
   } catch (error) {
