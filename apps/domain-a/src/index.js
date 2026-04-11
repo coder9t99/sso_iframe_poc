@@ -231,7 +231,7 @@ async function start() {
     await initializeClient();
     console.log('OIDC client initialized');
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`Domain A app running at https://app.local:${PORT}`);
       console.log(`OIDC Issuer: ${process.env.OIDC_ISSUER}`);
     });

@@ -117,8 +117,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// Start server
-const server = app.listen(port, () => {
+// Start server - listen on all interfaces for Docker network access
+const server = app.listen(port, '0.0.0.0', () => {
   console.log(`OIDC Provider running at ${issuer}`);
   console.log(`Health check: ${issuer}/health`);
   console.log(`OIDC Discovery: ${issuer}/.well-known/openid-configuration`);

@@ -133,7 +133,7 @@ app.use((err, req, res, next) => {
 
 // Start server
 startup().then(() => {
-  app.listen(port, () => {
+  app.listen(port, '0.0.0.0', () => {
     console.log(`Domain B (iframe-app.local) listening on port ${port}`);
   });
 }).catch(error => {
