@@ -66,24 +66,25 @@ app.post('/login', (req, res) => {
   res.redirect('/');
 });
 
-// Account lookup — required by oidc-provider
-oidc.setKeystore(
-  new (require('jose').KeyStore)()
-);
-
-// Add custom interaction routes for oidc-provider
-oidc.use(async (ctx, next) => {
-  // Check if this is an interaction request
-  if (ctx.path.startsWith('/interaction/')) {
-    // Handle interaction based on prompt
-    if (ctx.query.prompt === 'login') {
-      if (ctx.method === 'GET') {
-        return ctx.render('login', { uid: ctx.query.uid });
-      }
-    }
+// Add findAccount callback to configuration
+configuration.findAccount = (ctx, id) => {
+  const account = accounts.findById(id);
+  if (!account) {
+    return undefined;
   }
-  await next();
-});
+  // Return account object with claims method
+  return {
+    accountId: id,
+    claims: async (use, scope) => {
+      return {
+        sub: account.userId,
+        name: account.name,
+        email: account.email,
+        email_verified: true
+      };
+    }
+  };
+};
 
 // Mount OIDC provider routes
 app.use(oidc.routes());
