@@ -1,12 +1,17 @@
-require('dotenv').config();
-const express = require('express');
-const Provider = require('oidc-provider');
-const path = require('path');
-const morgan = require('morgan');
-const bodyParser = require('body-parser');
+import 'dotenv/config.js';
+import express from 'express';
+import Provider from 'oidc-provider';
+import path from 'path';
+import morgan from 'morgan';
+import bodyParser from 'body-parser';
+import { fileURLToPath } from 'url';
+import { readFile } from 'fs/promises';
 
-const { issuer, configuration } = require('./config');
-const accounts = require('./accounts');
+import { issuer, configuration } from './config.js';
+import * as accounts from './accounts.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 3003;
@@ -16,12 +21,13 @@ app.use(morgan('combined'));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.set('view engine', 'html');
 app.set('views', path.join(__dirname, 'views'));
-app.engine('html', (filepath, data, callback) => {
-  const fs = require('fs');
-  fs.readFile(filepath, 'utf8', (err, content) => {
-    if (err) return callback(err);
+app.engine('html', async (filepath, data, callback) => {
+  try {
+    const content = await readFile(filepath, 'utf8');
     callback(null, content);
-  });
+  } catch (err) {
+    callback(err);
+  }
 });
 
 // Set findAccount callback BEFORE initializing Provider

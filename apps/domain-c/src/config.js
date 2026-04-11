@@ -1,5 +1,3 @@
-const Provider = require('oidc-provider');
-
 const issuer = process.env.ISSUER || 'https://idp.local';
 
 // OIDC Provider configuration
@@ -55,7 +53,4 @@ const configuration = {
   }
 };
 
-module.exports = {
-  issuer,
-  configuration
-};
+export { issuer, configuration };

@@ -2,6 +2,7 @@
   "name": "sso-idp-provider",
   "version": "1.0.0",
   "description": "OIDC Provider for cross-domain silent SSO POC",
+  "type": "module",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

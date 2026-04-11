@@ -8,24 +8,26 @@ const accounts = {
   }
 };
 
-module.exports = {
-  findByUsername: (username) => accounts[username],
-  findById: (userId) => {
-    for (const [email, account] of Object.entries(accounts)) {
-      if (account.userId === userId) {
-        return account;
-      }
+const findByUsername = (username) => accounts[username];
+
+const findById = (userId) => {
+  for (const [email, account] of Object.entries(accounts)) {
+    if (account.userId === userId) {
+      return account;
     }
-    return undefined;
-  },
-  authenticate: (username, password) => {
-    const account = accounts[username];
-    if (!account) {
-      return null;
-    }
-    if (account.password !== password) {
-      return null;
-    }
-    return account;
   }
+  return undefined;
 };
+
+const authenticate = (username, password) => {
+  const account = accounts[username];
+  if (!account) {
+    return null;
+  }
+  if (account.password !== password) {
+    return null;
+  }
+  return account;
+};
+
+export { findByUsername, findById, authenticate };
