@@ -26,7 +26,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3001
-      - OIDC_ISSUER=https://sso-domain-c:3003
+      - OIDC_ISSUER=http://sso-domain-c:3003
       - OIDC_CLIENT_ID=domain-a-client
       - OIDC_CLIENT_SECRET=domain-a-secret
       - OIDC_REDIRECT_URI=https://app.local/callback
@@ -38,12 +38,8 @@ services:
     volumes:
       - ./apps/domain-a/src:/app/src
     depends_on:
-      - domain-c
-    healthcheck:
-      test: ["CMD", "curl", "-f", "-k", "https://sso-domain-c:3003/health"]
-      interval: 5s
-      timeout: 10s
-      retries: 30
+      domain-c:
+        condition: service_healthy
 
   domain-b:
     build:
@@ -53,7 +49,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3002
-      - OIDC_ISSUER=https://sso-domain-c:3003
+      - OIDC_ISSUER=http://sso-domain-c:3003
       - OIDC_CLIENT_ID=domain-b-client
       - OIDC_CLIENT_SECRET=domain-b-secret
       - OIDC_REDIRECT_URI=https://iframe-app.local/callback
@@ -65,12 +61,8 @@ services:
     volumes:
       - ./apps/domain-b/src:/app/src
     depends_on:
-      - domain-c
-    healthcheck:
-      test: ["CMD", "curl", "-f", "-k", "https://sso-domain-c:3003/health"]
-      interval: 5s
-      timeout: 10s
-      retries: 30
+      domain-c:
+        condition: service_healthy
 
   domain-c:
     build:
@@ -80,13 +72,18 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3003
-      - ISSUER=https://idp.local
+      - ISSUER=http://sso-domain-c:3003
     expose:
       - "3003"
     networks:
       - sso-network
     volumes:
       - ./apps/domain-c/src:/app/src
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
 
 networks:
   sso-network:
