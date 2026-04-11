@@ -97,8 +97,8 @@ app.post('/login', (req, res) => {
   res.redirect('/');
 });
 
-// Mount OIDC provider routes
-app.use(oidc.routes());
+// Mount OIDC provider middleware
+app.use(oidc.callback());
 
 // Health check
 app.get('/health', (req, res) => {
