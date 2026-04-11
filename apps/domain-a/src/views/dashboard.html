@@ -1,0 +1,23 @@
+<div class="card">
+  <h1>✅ Authenticated!</h1>
+  <div class="user-info">
+    <strong>User Information:</strong>
+    <p>Name: <%= user.name %></p>
+    <p>Email: <%= user.email %></p>
+    <p>User ID: <%= user.sub %></p>
+  </div>
+
+  <h2>Step 2: View Silent SSO in Action</h2>
+  <p>Now, navigate to the iframe page to see Domain B's iframe silently authenticate using Domain C's session cookie.</p>
+  <a href="/iframe-page" class="button">→ View Iframe Page (Silent SSO Demo)</a>
+
+  <div class="info" style="margin-top: 20px;">
+    <strong>What should happen:</strong>
+    <ul>
+      <li>You'll see a page containing an iframe pointing to Domain B</li>
+      <li>The iframe will load and automatically authenticate with Domain C (IDP)</li>
+      <li>No login prompt will appear in the iframe (silent SSO)</li>
+      <li>The iframe will display your user information</li>
+    </ul>
+  </div>
+</div>

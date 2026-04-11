@@ -1,0 +1,18 @@
+<div class="card">
+  <h1>Welcome to Domain A</h1>
+  <p>This is the hosting application demonstrating cross-domain silent SSO.</p>
+
+  <div class="info">
+    <strong>What's happening here:</strong>
+    <ul>
+      <li>Domain A (this page) runs at <code>app.local</code></li>
+      <li>Domain B (iframe app) runs at <code>iframe-app.local</code></li>
+      <li>Domain C (IDP) runs at <code>idp.local</code></li>
+      <li>All three are on different domains (simulating real-world setup)</li>
+      <li>IDP session cookie is set with <code>SameSite=None</code> to enable cross-domain access</li>
+    </ul>
+  </div>
+
+  <p><strong>Step 1:</strong> Log in here to authenticate with the IDP</p>
+  <a href="/login" class="button">→ Go to Login</a>
+</div>
