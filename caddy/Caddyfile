@@ -4,23 +4,17 @@
 
 app.local:443 {
   tls internal
-  reverse_proxy domain-a:3001 {
-    header_uri -Uri-Scheme https
-  }
+  reverse_proxy domain-a:3001
 }
 
 iframe-app.local:443 {
   tls internal
-  reverse_proxy domain-b:3002 {
-    header_uri -Uri-Scheme https
-  }
+  reverse_proxy domain-b:3002
 }
 
 idp.local:443 {
   tls internal
-  reverse_proxy domain-c:3003 {
-    header_uri -Uri-Scheme https
-  }
+  reverse_proxy domain-c:3003
 }
 
 localhost:443 {
