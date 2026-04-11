@@ -1,0 +1,26 @@
+const { Issuer } = require('openid-client');
+
+let client = null;
+
+async function initializeClient() {
+  const issuer = await Issuer.discover(process.env.OIDC_ISSUER);
+  client = new issuer.Client({
+    client_id: process.env.OIDC_CLIENT_ID,
+    client_secret: process.env.OIDC_CLIENT_SECRET,
+    redirect_uris: [process.env.OIDC_REDIRECT_URI],
+    response_types: ['code']
+  });
+  return client;
+}
+
+function getClient() {
+  if (!client) {
+    throw new Error('OIDC client not initialized. Call initializeClient first.');
+  }
+  return client;
+}
+
+module.exports = {
+  initializeClient,
+  getClient
+};
