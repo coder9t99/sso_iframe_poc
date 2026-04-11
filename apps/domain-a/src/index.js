@@ -30,7 +30,7 @@ function renderWithLayout(res, view, data = {}) {
 
   const html = layout
     .replace('<%- title %>', data.title || 'Domain A')
-    .replace('<%- body %>', viewContent)
+    .replace('<%= body %>', viewContent)
     .replace(/<%- (title|body) %>/g, '')
     .replace('<% if (user) { %>Hello, <%= user.name %><% } %>', user ? `Hello, ${user.name}` : '')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, (match) => {
