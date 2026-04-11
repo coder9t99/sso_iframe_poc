@@ -38,8 +38,7 @@ services:
     volumes:
       - ./apps/domain-a/src:/app/src
     depends_on:
-      domain-c:
-        condition: service_healthy
+      - domain-c
 
   domain-b:
     build:
@@ -61,8 +60,7 @@ services:
     volumes:
       - ./apps/domain-b/src:/app/src
     depends_on:
-      domain-c:
-        condition: service_healthy
+      - domain-c
 
   domain-c:
     build:
@@ -79,11 +77,6 @@ services:
       - sso-network
     volumes:
       - ./apps/domain-c/src:/app/src
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
-      interval: 5s
-      timeout: 10s
-      retries: 30
 
 networks:
   sso-network:
