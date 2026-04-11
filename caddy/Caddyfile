@@ -1,0 +1,29 @@
+{
+  auto_https disable_redirects
+}
+
+app.local:443 {
+  tls internal
+  reverse_proxy domain-a:3001 {
+    header_uri -Uri-Scheme https
+  }
+}
+
+iframe-app.local:443 {
+  tls internal
+  reverse_proxy domain-b:3002 {
+    header_uri -Uri-Scheme https
+  }
+}
+
+idp.local:443 {
+  tls internal
+  reverse_proxy domain-c:3003 {
+    header_uri -Uri-Scheme https
+  }
+}
+
+localhost:443 {
+  tls internal
+  respond "Not configured"
+}

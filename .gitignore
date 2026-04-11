@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.local
+.DS_Store
+dist/
+build/
+*.log
+caddy/certs/
+caddy_data/
+caddy_config/
+.vscode/
+.idea/
+coverage/
+.playwright/
+test-results/
+playwright-report/
