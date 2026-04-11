@@ -1,4 +1,4 @@
-const issuer = process.env.ISSUER || 'https://idp.local';
+const issuer = process.env.ISSUER || 'http://sso-domain-c:3003';
 
 // OIDC Provider configuration
 const configuration = {
