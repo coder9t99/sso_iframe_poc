@@ -26,7 +26,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3001
-      - OIDC_ISSUER=http://sso-domain-c:3003
+      - OIDC_ISSUER=https://idp.local
       - OIDC_CLIENT_ID=domain-a-client
       - OIDC_CLIENT_SECRET=domain-a-secret
       - OIDC_REDIRECT_URI=https://app.local/callback
@@ -48,7 +48,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3002
-      - OIDC_ISSUER=http://sso-domain-c:3003
+      - OIDC_ISSUER=https://idp.local
       - OIDC_CLIENT_ID=domain-b-client
       - OIDC_CLIENT_SECRET=domain-b-secret
       - OIDC_REDIRECT_URI=https://iframe-app.local/callback
@@ -70,7 +70,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3003
-      - ISSUER=http://sso-domain-c:3003
+      - ISSUER=https://idp.local
     expose:
       - "3003"
     networks:
