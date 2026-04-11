@@ -41,6 +41,11 @@ app.get('/login', (req, res) => {
 app.post('/login', (req, res) => {
   const { login_hint, password } = req.body;
 
+  // Input validation
+  if (!login_hint || !password) {
+    return res.status(400).render('login');
+  }
+
   const account = accounts.authenticate(login_hint, password);
   if (!account) {
     return res.status(401).render('login');
@@ -75,7 +80,7 @@ configuration.findAccount = (ctx, id) => {
   // Return account object with claims method
   return {
     accountId: id,
-    claims: async (use, scope) => {
+    claims: (use, scope) => {
       return {
         sub: account.userId,
         name: account.name,
