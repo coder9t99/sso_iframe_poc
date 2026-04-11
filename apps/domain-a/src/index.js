@@ -3,6 +3,7 @@ const express = require('express');
 const path = require('path');
 const morgan = require('morgan');
 const bodyParser = require('body-parser');
+const escapeHtml = require('escape-html');
 const { generators } = require('openid-client');
 
 const sessionMiddleware = require('./session');
@@ -64,7 +65,7 @@ app.get('/', (req, res) => {
   const user = req.session.user || null;
 
   let navHtml = user
-    ? `<span style="color: #666;">Hello, ${user.name}</span><a href="/logout">Logout</a>`
+    ? `<span style="color: #666;">Hello, ${escapeHtml(user.name)}</span><a href="/logout">Logout</a>`
     : '<a href="/login">Login</a>';
 
   const html = layoutContent
@@ -83,7 +84,7 @@ app.get('/login', (req, res) => {
   const user = req.session.user || null;
 
   let navHtml = user
-    ? `<span style="color: #666;">Hello, ${user.name}</span><a href="/logout">Logout</a>`
+    ? `<span style="color: #666;">Hello, ${escapeHtml(user.name)}</span><a href="/logout">Logout</a>`
     : '<a href="/login">Login</a>';
 
   const html = layoutContent
@@ -163,12 +164,17 @@ app.get('/dashboard', (req, res) => {
   const dashboardContent = require('fs').readFileSync(path.join(__dirname, 'views', 'dashboard.html'), 'utf-8');
 
   const user = req.session.user;
+  const escapedUser = {
+    sub: escapeHtml(user.sub),
+    name: escapeHtml(user.name),
+    email: escapeHtml(user.email)
+  };
 
-  let navHtml = `<span style="color: #666;">Hello, ${user.name}</span><a href="/logout">Logout</a>`;
+  let navHtml = `<span style="color: #666;">Hello, ${escapedUser.name}</span><a href="/logout">Logout</a>`;
 
   // Replace user data in dashboard
   let dashContent = dashboardContent
-    .replace(/<%=\s*user\.(\w+)\s*%>/g, (match, prop) => user[prop] || '');
+    .replace(/<%=\s*user\.(\w+)\s*%>/g, (match, prop) => escapedUser[prop] || '');
 
   const html = layoutContent
     .replace('<%- title %>', 'Dashboard')
@@ -189,7 +195,7 @@ app.get('/iframe-page', (req, res) => {
 
   const user = req.session.user;
 
-  let navHtml = `<span style="color: #666;">Hello, ${user.name}</span><a href="/logout">Logout</a>`;
+  let navHtml = `<span style="color: #666;">Hello, ${escapeHtml(user.name)}</span><a href="/logout">Logout</a>`;
 
   const html = layoutContent
     .replace('<%- title %>', 'Iframe Demo')
