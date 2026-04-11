@@ -71,7 +71,7 @@ app.get('/', (req, res) => {
   const html = layoutContent
     .replace('<%- title %>', 'Welcome')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, navHtml)
-    .replace('<%- body %>', landingContent);
+    .replace('<%= body %>',landingContent);
 
   res.send(html);
 });
@@ -90,7 +90,7 @@ app.get('/login', (req, res) => {
   const html = layoutContent
     .replace('<%- title %>', 'Login')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, navHtml)
-    .replace('<%- body %>', loginContent);
+    .replace('<%= body %>', loginContent);
 
   res.send(html);
 });
@@ -179,7 +179,7 @@ app.get('/dashboard', (req, res) => {
   const html = layoutContent
     .replace('<%- title %>', 'Dashboard')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, navHtml)
-    .replace('<%- body %>', dashContent);
+    .replace('<%= body %>',dashContent);
 
   res.send(html);
 });
@@ -200,7 +200,7 @@ app.get('/iframe-page', (req, res) => {
   const html = layoutContent
     .replace('<%- title %>', 'Iframe Demo')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, navHtml)
-    .replace('<%- body %>', iframeContent);
+    .replace('<%= body %>',iframeContent);
 
   res.send(html);
 });
