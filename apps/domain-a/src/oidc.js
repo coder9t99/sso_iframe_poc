@@ -1,9 +1,13 @@
 const { Issuer } = require('openid-client');
+const https = require('https');
 
 let client = null;
 
 async function initializeClient() {
-  const issuer = await Issuer.discover(process.env.OIDC_ISSUER);
+  // For development: accept self-signed certificates
+  const httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
+  const issuer = await Issuer.discover(process.env.OIDC_ISSUER, { agent: httpsAgent });
   client = new issuer.Client({
     client_id: process.env.OIDC_CLIENT_ID,
     client_secret: process.env.OIDC_CLIENT_SECRET,
