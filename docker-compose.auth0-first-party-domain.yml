@@ -1,0 +1,94 @@
+version: "3.9"
+
+# Auth0 Variant (First-Party Domain): Demonstrates silent SSO using Auth0 as the IDP
+# with both host and iframe apps on the same first-party domain (site.local).
+#
+# This variant uses:
+# - app.site.local (host app) and iframe.site.local (iframe app) — same eTLD+1 (site.local)
+# - Auth0 tenant for authentication (no domain-c container)
+#
+# This tests whether Auth0's session cookie behavior works across subdomains
+# of the same first-party domain.
+#
+# See AUTH0-SETUP.md for detailed Auth0 configuration instructions.
+#
+# Run with:
+#   docker compose -f docker-compose.auth0-first-party-domain.yml up
+#
+# Add these entries to /etc/hosts before running:
+#   127.0.0.1  app.site.local
+#   127.0.0.1  iframe.site.local
+
+services:
+  caddy:
+    image: caddy:latest
+    container_name: sso-caddy-auth0-fp
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./caddy/Caddyfile.first-party:/etc/caddy/Caddyfile:ro
+      - caddy_data_auth0_fp:/data
+      - caddy_config_auth0_fp:/config
+    networks:
+      sso-network:
+        aliases:
+          - app.site.local
+          - iframe.site.local
+    depends_on:
+      - domain-a
+      - domain-b
+
+  domain-a:
+    build:
+      context: ./apps/domain-a
+      dockerfile: Dockerfile
+    container_name: sso-domain-a-auth0-fp
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - OIDC_ISSUER=https://dev-wlelzkcs.au.auth0.com/
+      - OIDC_CLIENT_ID=QXPyF9UMU1nThvlf55P1i8DpyHlH6uTb
+      - OIDC_CLIENT_SECRET=iHzljgrldVCkBpZeybCakYgZ5SAEyUVBX9jtgoaQvJOU0LUfA9d0EUzJ7Txf156K
+      - OIDC_REDIRECT_URI=https://app.site.local/callback
+      - SESSION_SECRET=dev-secret-domain-a
+      - IFRAME_ORIGIN=https://iframe.site.local
+    expose:
+      - "3001"
+    ports:
+      - "3001:3001"
+    networks:
+      - sso-network
+    volumes:
+      - ./apps/domain-a/src:/app/src
+
+  domain-b:
+    build:
+      context: ./apps/domain-b
+      dockerfile: Dockerfile
+    container_name: sso-domain-b-auth0-fp
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - OIDC_ISSUER=https://dev-wlelzkcs.au.auth0.com/
+      - OIDC_CLIENT_ID=QXPyF9UMU1nThvlf55P1i8DpyHlH6uTb
+      - OIDC_CLIENT_SECRET=iHzljgrldVCkBpZeybCakYgZ5SAEyUVBX9jtgoaQvJOU0LUfA9d0EUzJ7Txf156K
+      - OIDC_REDIRECT_URI=https://iframe.site.local/callback
+      - SESSION_SECRET=dev-secret-domain-b
+      - PARENT_ORIGIN=https://app.site.local
+    expose:
+      - "3002"
+    ports:
+      - "3002:3002"
+    networks:
+      - sso-network
+    volumes:
+      - ./apps/domain-b/src:/app/src
+
+networks:
+  sso-network:
+    driver: bridge
+
+volumes:
+  caddy_data_auth0_fp:
+  caddy_config_auth0_fp:

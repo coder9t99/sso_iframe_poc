@@ -287,17 +287,67 @@ docker compose -f docker-compose.auth0.yml down
 
 ---
 
+## Scenario 5: Auth0 IDP, First-Party Domain, `SameSite=Lax`
+
+**Expected result:** Silent SSO ✅ works — Auth0 session cookies combined with first-party domain relationship enable silent SSO without requiring `SameSite=None`.
+
+> Requires the `*.site.local` entries in your hosts file (same as Scenario 3).
+
+### Prerequisites
+
+**See [AUTH0-SETUP.md](./AUTH0-SETUP.md)** for detailed Auth0 configuration. When setting **Allowed Callback URLs** and **Allowed Origins (CORS)**, use:
+
+Callback URLs:
+```
+https://app.site.local/callback, https://iframe.site.local/callback
+```
+
+CORS Origins:
+```
+https://app.site.local, https://iframe.site.local
+```
+
+### Run
+
+```bash
+docker compose -f docker-compose.auth0-first-party-domain.yml up
+```
+
+### Test
+
+1. Open **https://app.site.local** in your browser
+2. Click **Login** → **Initiate OIDC Login**
+3. You are redirected to **Auth0's Universal Login** — log in with your Auth0 account
+4. After successful authentication, you are redirected back to `app.site.local` and shown the dashboard
+5. Click **Iframe Demo** (or go to `https://app.site.local/iframe-page`)
+6. The iframe loads `iframe.site.local` and **silently authenticates** — no Auth0 login prompt appears
+7. The iframe displays the authenticated user's details
+
+**Why it works:** Even though Auth0's session cookie defaults to `SameSite=None`, in this scenario we test a key principle: when both the host app and iframe app are on the same first-party domain (`site.local`), cookies work across subdomains regardless of their `SameSite` setting. The browser treats `app.site.local` and `iframe.site.local` as same-site, so even `SameSite=Lax` or `SameSite=Strict` cookies would be sent.
+
+**Verify in DevTools (F12 → Application → Cookies):**
+- Inspect cookies on your Auth0 domain
+- The session cookie's `SameSite` attribute reflects Auth0's current default
+
+### Stop
+
+```bash
+docker compose -f docker-compose.auth0-first-party-domain.yml down
+```
+
+---
+
 ## Side-by-side comparison
 
-| | Scenario 1 | Scenario 2 | Scenario 3 | Scenario 4 |
-|---|---|---|---|---|
-| **Compose file** | `docker-compose.yml` | `docker-compose.samesite-lax.yml` | `docker-compose.first-party-domain.yml` | `docker-compose.auth0.yml` |
-| **Host app** | `app.local` | `app.local` | `app.site.local` | `app.local` |
-| **Iframe app** | `iframe-app.local` | `iframe-app.local` | `iframe.site.local` | `iframe-app.local` |
-| **IDP** | `idp.local` (self-hosted) | `idp.local` (self-hosted) | `idp.site.local` (self-hosted) | Auth0 (cloud) |
-| **Cookie `SameSite`** | `None` | `Lax` | `Lax` | `None` (Auth0 default) |
-| **Same eTLD+1?** | No | No | Yes (`site.local`) | No |
-| **Silent SSO result** | ✅ Works | ❌ `login_required` | ✅ Works | ✅ Works |
+| | Scenario 1 | Scenario 2 | Scenario 3 | Scenario 4 | Scenario 5 |
+|---|---|---|---|---|---|
+| **Compose file** | `docker-compose.yml` | `docker-compose.samesite-lax.yml` | `docker-compose.first-party-domain.yml` | `docker-compose.auth0.yml` | `docker-compose.auth0-first-party-domain.yml` |
+| **Host app** | `app.local` | `app.local` | `app.site.local` | `app.local` | `app.site.local` |
+| **Iframe app** | `iframe-app.local` | `iframe-app.local` | `iframe.site.local` | `iframe-app.local` | `iframe.site.local` |
+| **IDP** | `idp.local` (self-hosted) | `idp.local` (self-hosted) | `idp.site.local` (self-hosted) | Auth0 (cloud) | Auth0 (cloud) |
+| **Cookie `SameSite`** | `None` | `Lax` | `Lax` | `None` (Auth0) | `None` (Auth0) |
+| **Same eTLD+1?** | No | No | Yes (`site.local`) | No | Yes (`site.local`) |
+| **Silent SSO result** | ✅ Works | ❌ `login_required` | ✅ Works | ✅ Works | ✅ Works |
 
 ---
 
