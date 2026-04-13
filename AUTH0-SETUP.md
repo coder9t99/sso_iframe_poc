@@ -123,6 +123,8 @@ Wait for containers to start (you'll see logs from domain-a and domain-b).
 7. The iframe loads `iframe-app.local` and **silently authenticates** — no login prompt appears
 8. The iframe displays your authenticated user details
 
+⚠️ **Browser Compatibility:** Silent SSO works in **Chrome/Edge** but may fail in **Safari** and **Firefox** due to their stricter tracking prevention policies (ITP and ETP). For full cross-browser support, you may need to implement user-initiated re-authentication or use alternative approaches like top-level redirects with `prompt=none`.
+
 ## Why This Works
 
 - Auth0 sets session cookies with `SameSite=None; Secure` by default to support cross-origin use

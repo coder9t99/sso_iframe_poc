@@ -275,6 +275,8 @@ docker compose -f docker-compose.auth0.yml up
 
 **Why it works:** Auth0's session cookies are configured with `SameSite=None; Secure` by default to support cross-origin use. When the iframe redirects to Auth0 with `prompt=none` (silent auth), the browser sends the Auth0 session cookie even though `app.local` and `iframe-app.local` are different eTLD+1 domains.
 
+⚠️ **Browser Compatibility Note:** Silent SSO with cross-domain cookies works in **Chrome/Edge but NOT in Safari or Firefox**. Safari's Intelligent Tracking Prevention (ITP) and Firefox's Enhanced Tracking Protection (ETP) block third-party cookies even with `SameSite=None; Secure` unless the user has interacted with the IDP domain directly. Test this scenario in Chrome for expected results; Safari/Firefox may show `login_required` errors.
+
 **Verify in DevTools (F12 → Application → Cookies):**
 - Inspect cookies on your Auth0 domain (e.g., `your-tenant.us.auth0.com`)
 - The session cookie should be present with `SameSite: None; Secure`
