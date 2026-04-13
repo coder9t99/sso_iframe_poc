@@ -105,18 +105,12 @@ app.get('/auth/login', async (req, res, next) => {
     req.session.state = state;
     req.session.nonce = nonce;
 
-    let authorizationUrl = client.authorizationUrl({
+    const authorizationUrl = client.authorizationUrl({
       scope: 'openid profile email',
       state,
       nonce,
       response_mode: 'form_post'
     });
-
-    // For browser redirect: replace internal Docker URL with external HTTPS URL
-    authorizationUrl = authorizationUrl.replace(
-      'http://sso-domain-c:3003',
-      'https://idp.local'
-    );
 
     res.redirect(authorizationUrl);
   } catch (error) {
@@ -197,16 +191,20 @@ app.get('/iframe-page', (req, res) => {
   }
 
   const layoutContent = require('fs').readFileSync(path.join(__dirname, 'views', 'layout.html'), 'utf-8');
-  const iframeContent = require('fs').readFileSync(path.join(__dirname, 'views', 'iframe-page.html'), 'utf-8');
+  let iframeContent = require('fs').readFileSync(path.join(__dirname, 'views', 'iframe-page.html'), 'utf-8');
 
   const user = req.session.user;
+  const iframeOrigin = process.env.IFRAME_ORIGIN || 'https://iframe-app.local';
+
+  // Substitute the iframe app origin so the template works across all docker-compose variants
+  iframeContent = iframeContent.replace(/https:\/\/iframe-app\.local/g, iframeOrigin);
 
   let navHtml = `<span style="color: #666;">Hello, ${escapeHtml(user.name)}</span><a href="/logout">Logout</a>`;
 
   const html = layoutContent
     .replace('<%- title %>', 'Iframe Demo')
     .replace(/<%\s*if\s*\(user\)\s*\{\s*%>[\s\S]*?<%\s*}\s*else\s*\{\s*%>[\s\S]*?<%\s*}\s*%>/g, navHtml)
-    .replace('<%= body %>',iframeContent);
+    .replace('<%= body %>', iframeContent);
 
   res.send(html);
 });

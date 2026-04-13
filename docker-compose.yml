@@ -12,7 +12,11 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - sso-network
+      sso-network:
+        aliases:
+          - idp.local
+          - app.local
+          - iframe-app.local
     depends_on:
       - domain-a
       - domain-b
@@ -26,13 +30,17 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3001
-      - OIDC_ISSUER=http://sso-domain-c:3003
+      - OIDC_ISSUER=https://idp.local
       - OIDC_CLIENT_ID=domain-a-client
       - OIDC_CLIENT_SECRET=domain-a-secret
       - OIDC_REDIRECT_URI=https://app.local/callback
       - SESSION_SECRET=dev-secret-domain-a
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - IFRAME_ORIGIN=https://iframe-app.local
     expose:
       - "3001"
+    ports:
+      - "3001:3001"
     networks:
       - sso-network
     volumes:
@@ -48,13 +56,17 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3002
-      - OIDC_ISSUER=http://sso-domain-c:3003
+      - OIDC_ISSUER=https://idp.local
       - OIDC_CLIENT_ID=domain-b-client
       - OIDC_CLIENT_SECRET=domain-b-secret
       - OIDC_REDIRECT_URI=https://iframe-app.local/callback
       - SESSION_SECRET=dev-secret-domain-b
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - PARENT_ORIGIN=https://app.local
     expose:
       - "3002"
+    ports:
+      - "3002:3002"
     networks:
       - sso-network
     volumes:
@@ -71,12 +83,19 @@ services:
       - NODE_ENV=development
       - PORT=3003
       - ISSUER=https://idp.local
+      - COOKIE_SAMESITE=none
+      - CORS_ORIGIN=https://iframe-app.local
+      - CLIENT_A_REDIRECT_URI=https://app.local/callback
+      - CLIENT_B_REDIRECT_URI=https://iframe-app.local/callback
     expose:
       - "3003"
+    ports:
+      - "3003:3003"
     networks:
       - sso-network
     volumes:
       - ./apps/domain-c/src:/app/src
+      - /app/node_modules
 
 networks:
   sso-network:

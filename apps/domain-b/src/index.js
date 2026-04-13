@@ -3,12 +3,11 @@ const express = require('express');
 const path = require('path');
 const morgan = require('morgan');
 const bodyParser = require('body-parser');
-const fetch = require('node-fetch');
 const https = require('https');
 
 const session = require('express-session');
-const { initializeClient } = require('./oidc');
-const iframeCheckAuthRoute = require('./routes/iframe-check-auth');
+const { Issuer, generators } = require('openid-client');
+const { initializeClient, getClient } = require('./oidc');
 
 const app = express();
 const port = process.env.PORT || 3002;
@@ -18,6 +17,9 @@ const httpsAgent = new https.Agent({
   rejectUnauthorized: false
 });
 
+// Trust Caddy reverse proxy so req.secure is correct (needed for Secure cookies)
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(morgan('combined'));
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -26,8 +28,9 @@ app.use(session({
   resave: false,
   saveUninitialized: true,
   cookie: {
-    secure: process.env.NODE_ENV === 'production',
+    secure: true,      // Served via HTTPS (Caddy) — required for SameSite=None
     httpOnly: true,
+    sameSite: 'none',  // Must be None so cookie is sent in cross-site iframe context
     maxAge: 1800000
   }
 }));
@@ -45,69 +48,104 @@ async function startup() {
   }
 }
 
+// Renders a self-contained HTML result page for the iframe
+function renderSSOResult(success, error, user) {
+  const userJson = user ? JSON.stringify(user, null, 2) : null;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
+    h2 { margin-bottom: 15px; color: #333; }
+    .status { padding: 15px; border-radius: 4px; margin: 10px 0; }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    pre { background: #f5f5f5; padding: 10px; border-radius: 4px; font-size: 12px; margin-top: 10px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>Silent SSO Check</h2>
+  ${success
+    ? `<div class="status success">Silent SSO Successful! IDP session recognised.</div>
+       <pre>User Info:\n${userJson}</pre>`
+    : `<div class="status error">Silent SSO Failed: ${error}</div>`
+  }
+  <script>
+    window.parent.postMessage(
+      ${success
+        ? `{ type: 'sso_success', user: ${userJson} }`
+        : `{ type: 'sso_error', error: '${error}' }`
+      },
+      '${process.env.PARENT_ORIGIN || 'https://app.local'}'
+    );
+  </script>
+</body>
+</html>`;
+}
+
 // Routes
 
-// Iframe endpoint — renders the silent SSO check page
-app.get('/iframe-check-auth', iframeCheckAuthRoute);
-
-// API endpoint called by iframe script to check IDP session
-app.get('/api/check-idp-session', async (req, res) => {
+// Iframe entry — initiates silent OIDC auth with prompt=none
+app.get('/iframe-check-auth', async (req, res) => {
   try {
-    // Call IDP's userinfo endpoint with credentials to test session cookie
-    const userInfoResponse = await fetch(
-      `${process.env.OIDC_ISSUER}/userinfo`,
-      {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        },
-        credentials: 'include',
-        agent: httpsAgent
-      }
+    const client = getClient();
+    const state = generators.state();
+    const nonce = generators.nonce();
+
+    req.session.iframeState = state;
+    req.session.iframeNonce = nonce;
+
+    const authUrl = client.authorizationUrl({
+      scope: 'openid profile email',
+      state,
+      nonce,
+      prompt: 'none',
+      response_mode: 'query'
+    });
+
+    res.redirect(authUrl);
+  } catch (err) {
+    console.error('iframe-check-auth error:', err);
+    res.send(renderSSOResult(false, 'Failed to initiate silent auth: ' + err.message));
+  }
+});
+
+// OIDC callback — handles code exchange after silent auth
+app.get('/callback', async (req, res) => {
+  const { code, state, error, error_description } = req.query;
+
+  if (error) {
+    console.log('Silent auth failed:', error, error_description);
+    return res.send(renderSSOResult(false, error + (error_description ? ': ' + error_description : '')));
+  }
+
+  if (!req.session.iframeState || req.session.iframeState !== state) {
+    return res.send(renderSSOResult(false, 'state_mismatch'));
+  }
+
+  try {
+    const client = getClient();
+    const tokenSet = await client.callback(
+      process.env.OIDC_REDIRECT_URI,
+      req.query,  // pass all params (code, state, iss, etc.)
+      { state: req.session.iframeState, nonce: req.session.iframeNonce }
     );
 
-    if (userInfoResponse.status === 401) {
-      return res.json({
-        success: false,
-        error: 'IDP session cookie not found or expired',
-        details: {
-          status: userInfoResponse.status,
-          message: 'No valid session with IDP'
-        }
-      });
-    }
+    const userinfo = await client.userinfo(tokenSet.access_token);
 
-    if (!userInfoResponse.ok) {
-      const errorText = await userInfoResponse.text();
-      return res.json({
-        success: false,
-        error: 'Failed to retrieve user info from IDP',
-        details: {
-          status: userInfoResponse.status,
-          message: errorText
-        }
-      });
-    }
+    delete req.session.iframeState;
+    delete req.session.iframeNonce;
 
-    const userInfo = await userInfoResponse.json();
-
-    res.json({
-      success: true,
-      user: {
-        sub: userInfo.sub,
-        name: userInfo.name || 'User',
-        email: userInfo.email || 'N/A'
-      }
-    });
-  } catch (error) {
-    console.error('Error checking IDP session:', error);
-    res.json({
-      success: false,
-      error: 'Error checking IDP session',
-      details: {
-        message: error.message
-      }
-    });
+    return res.send(renderSSOResult(true, null, {
+      sub: userinfo.sub,
+      name: userinfo.name,
+      email: userinfo.email
+    }));
+  } catch (err) {
+    console.error('Callback error:', err);
+    return res.send(renderSSOResult(false, err.message));
   }
 });
 

@@ -1,0 +1,121 @@
+version: '3.9'
+
+# Demonstrates SameSite=Lax with a first-party domain setup.
+# All three services share the same registrable domain (site.local), so the
+# browser treats them as same-site — IDP session cookies with SameSite=Lax
+# ARE sent during cross-subdomain iframe navigations.
+#
+# Expected behaviour: silent SSO from iframe WORKS even with SameSite=Lax.
+#
+# Add these entries to /etc/hosts before running:
+#   127.0.0.1  app.site.local
+#   127.0.0.1  iframe.site.local
+#   127.0.0.1  idp.site.local
+#
+# Run with:
+#   docker compose -f docker-compose.first-party-domain.yml up
+
+services:
+  caddy:
+    image: caddy:latest
+    container_name: sso-caddy
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./caddy/Caddyfile.first-party:/etc/caddy/Caddyfile:ro
+      - caddy_data_fp:/data
+      - caddy_config_fp:/config
+    networks:
+      sso-network:
+        aliases:
+          - idp.site.local
+          - app.site.local
+          - iframe.site.local
+    depends_on:
+      - domain-a
+      - domain-b
+      - domain-c
+
+  domain-a:
+    build:
+      context: ./apps/domain-a
+      dockerfile: Dockerfile
+    container_name: sso-domain-a
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - OIDC_ISSUER=https://idp.site.local
+      - OIDC_CLIENT_ID=domain-a-client
+      - OIDC_CLIENT_SECRET=domain-a-secret
+      - OIDC_REDIRECT_URI=https://app.site.local/callback
+      - SESSION_SECRET=dev-secret-domain-a
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - IFRAME_ORIGIN=https://iframe.site.local
+    expose:
+      - "3001"
+    ports:
+      - "3001:3001"
+    networks:
+      - sso-network
+    volumes:
+      - ./apps/domain-a/src:/app/src
+    depends_on:
+      - domain-c
+
+  domain-b:
+    build:
+      context: ./apps/domain-b
+      dockerfile: Dockerfile
+    container_name: sso-domain-b
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - OIDC_ISSUER=https://idp.site.local
+      - OIDC_CLIENT_ID=domain-b-client
+      - OIDC_CLIENT_SECRET=domain-b-secret
+      - OIDC_REDIRECT_URI=https://iframe.site.local/callback
+      - SESSION_SECRET=dev-secret-domain-b
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - PARENT_ORIGIN=https://app.site.local
+    expose:
+      - "3002"
+    ports:
+      - "3002:3002"
+    networks:
+      - sso-network
+    volumes:
+      - ./apps/domain-b/src:/app/src
+    depends_on:
+      - domain-c
+
+  domain-c:
+    build:
+      context: ./apps/domain-c
+      dockerfile: Dockerfile
+    container_name: sso-domain-c
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - ISSUER=https://idp.site.local
+      - COOKIE_SAMESITE=lax
+      - CORS_ORIGIN=https://iframe.site.local
+      - CLIENT_A_REDIRECT_URI=https://app.site.local/callback
+      - CLIENT_B_REDIRECT_URI=https://iframe.site.local/callback
+    expose:
+      - "3003"
+    ports:
+      - "3003:3003"
+    networks:
+      - sso-network
+    volumes:
+      - ./apps/domain-c/src:/app/src
+      - /app/node_modules
+
+networks:
+  sso-network:
+    driver: bridge
+
+volumes:
+  caddy_data_fp:
+  caddy_config_fp:

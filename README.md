@@ -1,109 +1,281 @@
-# Cross-Domain Silent SSO POC
+# Cross-Domain Silent SSO — POC
 
-Demonstrates **silent Single Sign-On (SSO) across three different domains** using OIDC-compliant identity providers with SameSite=None cookies.
+A proof-of-concept demonstrating how the **SameSite cookie attribute** on an Identity Provider (IDP) session cookie determines whether silent Single Sign-On (SSO) works across different browser contexts.
 
-## What This POC Proves
+Three runnable scenarios are provided, each using Docker Compose:
 
-✅ Browser mechanism: SameSite=None enables cross-domain cookie access
-✅ Realistic workflow: User authenticates on Domain A → silently inherits session on Domain B's iframe
-✅ OIDC compliance: Standard OIDC protocol with oidc-provider (Phase 1) and Auth0 (Phase 2)
+| Scenario | Domains | `SameSite` | Silent SSO |
+|---|---|---|---|
+| [1. Cross-domain, `SameSite=None`](#scenario-1-cross-domain-samesitenone) | `*.local` (different eTLD+1) | `None` | ✅ Works |
+| [2. Cross-domain, `SameSite=Lax`](#scenario-2-cross-domain-samesitelax) | `*.local` (different eTLD+1) | `Lax` | ❌ Fails |
+| [3. First-party domains, `SameSite=Lax`](#scenario-3-first-party-domains-samesitelax) | `*.site.local` (same eTLD+1) | `Lax` | ✅ Works |
 
-## Quick Start
+---
 
-### Prerequisites
-- Docker & Docker Compose
-- Node.js 18+ (optional, for local dev)
+## How Cookies Affect Silent SSO
 
-### Setup
+### The flow
 
-1. **Update /etc/hosts:**
-```bash
-127.0.0.1 app.local
-127.0.0.1 iframe-app.local
-127.0.0.1 idp.local
+When a user logs in, the IDP sets a **session cookie** on its own domain. Silent SSO works by reusing that session: when another application needs to authenticate the user, it redirects silently to the IDP (`prompt=none`). If the browser sends the IDP session cookie along with that request, the IDP recognises the user and issues tokens without showing a login prompt.
+
+The `SameSite` attribute controls when the browser sends cookies:
+
+```
+SameSite=Strict  — Only sent for same-site requests (same domain, same scheme)
+SameSite=Lax     — Sent for same-site requests AND top-level cross-site navigations
+SameSite=None    — Sent for all requests, including cross-site sub-navigations (requires Secure)
 ```
 
-2. **Create .env files:**
-```bash
-cp apps/domain-a/.env.example apps/domain-a/.env
-cp apps/domain-b/.env.example apps/domain-b/.env
-cp apps/domain-c/.env.example apps/domain-c/.env
+### Why this matters for iframes
+
+Silent SSO often happens inside an **iframe** or via a redirect chain that originates from an iframe. Consider:
+
+```
+Top-level page:   app.local          (domain A)
+├── iframe src:   iframe-app.local   (domain B)
+│   └── redirects to: idp.local     (IDP, domain C)
 ```
 
-3. **Start Docker Compose:**
-```bash
-docker-compose up --build
-```
+When the browser follows the redirect from `iframe-app.local` → `idp.local`, this is a **cross-site sub-navigation** — not a top-level navigation. The `SameSite` rules apply as follows:
 
-4. **Open browser:**
-```
-https://app.local
-```
-(Accept self-signed certificate warning)
+| Cookie on `idp.local` | Sent during cross-site iframe navigation? | Silent SSO result |
+|---|---|---|
+| `SameSite=None; Secure` | ✅ Yes — explicitly allows cross-site | ✅ IDP recognises session |
+| `SameSite=Lax` | ❌ No — only top-level navigations qualify | ❌ `login_required` |
+| `SameSite=Strict` | ❌ No | ❌ `login_required` |
 
-## Manual Testing Flow
+### The first-party exception
 
-1. **Landing Page**: https://app.local
-2. **Login**: Click "Go to Login" → "Initiate OIDC Login"
-3. **IDP Authentication**: Enter user@example.com / password
-4. **Dashboard**: View authenticated user info
-5. **Iframe Page**: Click "View Iframe Page" to see silent SSO demo
-6. **Verify**: Iframe loads without login prompt, displays user info
+`SameSite` uses the concept of a **"site"** (registrable domain, i.e. eTLD+1), not "origin". Cookies are considered "same-site" if the eTLD+1 of the request matches the eTLD+1 of the cookie's domain.
 
-## Automated Testing
+- `app.local` and `idp.local` are **different sites** — `SameSite=Lax` blocks cross-site cookie access.
+- `app.site.local` and `idp.site.local` share the same eTLD+1 (`site.local`) — they are the **same site**. `SameSite=Lax` is not a barrier.
 
-```bash
-npm install
-npm run test:e2e        # Run tests
-npm run test:e2e:ui     # Interactive mode
-npm run test:e2e:debug  # Debug mode
-```
+This is why Scenario 3 (`*.site.local`) works with `SameSite=Lax`: all parties share a first-party domain.
+
+---
 
 ## Architecture
 
-- **Domain A** (app.local): Hosting app with interactive OIDC login
-- **Domain B** (iframe-app.local): Iframe app with silent SSO capability
-- **Domain C** (idp.local): OIDC provider (SameSite=None session cookie)
-- **Caddy**: Reverse proxy for HTTPS (self-signed certs)
+```
+Browser
+│
+├── app.local  (Domain A — host application)
+│   ├── /login        → triggers OIDC login with IDP
+│   └── /iframe-page  → embeds iframe-app.local to demo silent SSO
+│
+├── iframe-app.local  (Domain B — iframe application)
+│   ├── /iframe-check-auth  → initiates silent OIDC auth (prompt=none)
+│   └── /callback           → receives authorization code, shows result in iframe
+│
+└── idp.local  (Domain C — OIDC Identity Provider)
+    ├── /auth              → OIDC authorization endpoint
+    ├── /token             → token exchange
+    ├── /interaction/:uid  → custom login form
+    └── /session/check     → lightweight cross-origin session probe
+```
 
-## Project Structure
+---
+
+## Prerequisites
+
+### 1. Install Docker
+
+**macOS / Linux:** Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) or the Docker Engine + Compose plugin.
+
+```bash
+# Verify
+docker --version
+docker compose version
+```
+
+**Windows:** Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/). Enable the WSL 2 backend when prompted.
+
+```powershell
+# Verify (PowerShell)
+docker --version
+docker compose version
+```
+
+### 2. Edit your hosts file
+
+Add local DNS entries so the browser resolves the POC domains to `127.0.0.1`.
+
+**macOS / Linux**
+```bash
+sudo nano /etc/hosts
+```
+
+**Windows** — open Notepad as Administrator:
+```
+Start → search "Notepad" → right-click → Run as administrator
+File → Open → C:\Windows\System32\drivers\etc\hosts
+```
+
+Add these lines at the bottom of the file:
 
 ```
-elemnta_poc/
-├── docker-compose.yml              # Orchestration
-├── caddy/Caddyfile                 # HTTPS routing
-├── apps/
-│   ├── domain-a/                   # Hosting app
-│   ├── domain-b/                   # Iframe app
-│   └── domain-c/                   # OIDC Provider
-├── tests/
-│   └── e2e/silent-sso.spec.ts      # Playwright tests
-├── docs/
-│   ├── LOCAL_SETUP.md              # Detailed local setup
-│   └── ARCHITECTURE.md             # Architecture notes
-└── README.md                       # This file
+# Cross-domain SSO POC (Scenarios 1 & 2)
+127.0.0.1  app.local
+127.0.0.1  iframe-app.local
+127.0.0.1  idp.local
+
+# First-party domain SSO POC (Scenario 3)
+127.0.0.1  app.site.local
+127.0.0.1  iframe.site.local
+127.0.0.1  idp.site.local
 ```
+
+Save and close. Verify:
+
+```bash
+# macOS / Linux
+ping -c 1 app.local
+
+# Windows (PowerShell)
+ping app.local
+```
+
+### 3. Certificate warnings
+
+Caddy generates a self-signed certificate for each local domain. When your browser shows a security warning, click **Advanced → Proceed to site**. The POC works either way. You can also import Caddy's local root CA into your system trust store to suppress the warning.
+
+---
+
+## Scenario 1: Cross-domain, `SameSite=None`
+
+**Expected result:** Silent SSO ✅ works — the IDP session cookie travels cross-site.
+
+### Run
+
+```bash
+docker compose up
+```
+
+### Test
+
+1. Open **https://app.local** in your browser
+2. Click **Login** → **Initiate OIDC Login**
+3. On the IDP login form enter:
+   - Email: `user@example.com`
+   - Password: `password`
+4. You are redirected back to `app.local` and shown the dashboard
+5. Click **Iframe Demo** (or go to `https://app.local/iframe-page`)
+6. The iframe loads `iframe-app.local` and **silently authenticates** — no login prompt appears
+7. The iframe displays the authenticated user's details
+
+**Why it works:** The IDP session cookie is set with `SameSite=None; Secure`. When the iframe redirects to `idp.local` with `prompt=none`, the browser includes the IDP cookie even though the request crosses site boundaries. The IDP recognises the session and issues tokens without interaction.
+
+**Verify in DevTools (F12 → Application → Cookies → `https://idp.local`):**
+- Look for a `_session` cookie — `SameSite: None`
+
+### Stop
+
+```bash
+docker compose down
+```
+
+---
+
+## Scenario 2: Cross-domain, `SameSite=Lax`
+
+**Expected result:** Silent SSO ❌ fails with `login_required`.
+
+### Run
+
+```bash
+docker compose -f docker-compose.samesite-lax.yml up
+```
+
+> **Clear your browser cookies** for `app.local`, `iframe-app.local`, and `idp.local` before testing to avoid carry-over from Scenario 1.
+
+### Test
+
+1. Open **https://app.local** and log in as above
+2. Go to `https://app.local/iframe-page`
+3. The iframe displays **"Silent SSO Failed: login_required"**
+
+**Why it fails:** The IDP session cookie now has `SameSite=Lax`. When the iframe redirects to `idp.local`, the browser withholds the cookie — this is a cross-site sub-navigation, not a top-level navigation, so `Lax` restrictions apply. The IDP sees no session and returns `login_required`.
+
+**Verify in DevTools (F12 → Network → filter by `idp.local`):**
+- Find `GET /auth?...&prompt=none`
+- In the **Cookies** tab, the `_session` cookie is absent from the request headers
+- The response redirects to the callback with `error=login_required`
+
+### Stop
+
+```bash
+docker compose -f docker-compose.samesite-lax.yml down
+```
+
+---
+
+## Scenario 3: First-party domains, `SameSite=Lax`
+
+**Expected result:** Silent SSO ✅ works — all three services share `site.local` as their registrable domain.
+
+> Requires the `*.site.local` entries in your hosts file (see [Prerequisites](#2-edit-your-hosts-file)).
+
+### Run
+
+```bash
+docker compose -f docker-compose.first-party-domain.yml up
+```
+
+> **Clear your browser cookies** before testing.
+
+### Test
+
+1. Open **https://app.site.local** in your browser
+2. Click **Login** → **Initiate OIDC Login**
+3. Log in with `user@example.com` / `password`
+4. Go to the Iframe Demo page (`https://app.site.local/iframe-page`)
+5. The iframe loads `https://iframe.site.local/iframe-check-auth` and **silently authenticates** — no login prompt
+
+**Why it works:** `app.site.local`, `iframe.site.local`, and `idp.site.local` all share the registrable domain `site.local`. The browser considers requests between them as **same-site**, so `SameSite=Lax` cookies from `idp.site.local` are sent when the iframe navigates to it — even though the subdomain differs.
+
+**Verify in DevTools (F12 → Application → Cookies → `https://idp.site.local`):**
+- Look for a `_session` cookie — `SameSite: Lax` (yet silent SSO still works)
+
+### Stop
+
+```bash
+docker compose -f docker-compose.first-party-domain.yml down
+```
+
+---
+
+## Side-by-side comparison
+
+| | Scenario 1 | Scenario 2 | Scenario 3 |
+|---|---|---|---|
+| **Compose file** | `docker-compose.yml` | `docker-compose.samesite-lax.yml` | `docker-compose.first-party-domain.yml` |
+| **Host app** | `app.local` | `app.local` | `app.site.local` |
+| **Iframe app** | `iframe-app.local` | `iframe-app.local` | `iframe.site.local` |
+| **IDP** | `idp.local` | `idp.local` | `idp.site.local` |
+| **Cookie `SameSite`** | `None` | `Lax` | `Lax` |
+| **Same eTLD+1?** | No | No | Yes (`site.local`) |
+| **Silent SSO result** | ✅ Works | ❌ `login_required` | ✅ Works |
+
+---
 
 ## Troubleshooting
 
-### /etc/hosts not working
-Clear DNS cache:
-- macOS: `sudo dscacheutil -flushcache`
-- Linux: `sudo systemctl restart systemd-resolved`
-- Windows: `ipconfig /flushdns`
+**"Connection refused" or "This site can't be reached"**
+- Check containers are running: `docker compose ps`
+- Confirm hosts file entries are saved: `cat /etc/hosts | grep local`
+- On Windows, flush the DNS cache: `ipconfig /flushdns`
 
-### Certificate warnings
-Click "Advanced" → "Proceed to app.local (unsafe)" in browser
+**"State mismatch" error on callback**
+- Stale OIDC session state from a previous attempt. Clear all browser cookies for the relevant domains and start again from step 1.
 
-### Silent SSO failing (iframe returns 401)
-1. Check DevTools → Cookies → look for session cookie with SameSite=None
-2. Check DevTools → Network → verify /userinfo request to idp.local
-3. Restart Docker Compose: `docker-compose down && docker-compose up`
+**Silent SSO still works in Scenario 2**
+- Confirm you are running the correct compose file: `docker compose -f docker-compose.samesite-lax.yml ps`
+- Clear cookies between scenarios — a `SameSite=None` cookie from Scenario 1 can persist and mask the effect.
 
-## Next Steps
-
-- **Phase 2**: Integrate Auth0 using Terraform
-- **Production**: Deploy with proper SSL certificates
-- **Advanced**: Add logout synchronization across domains
-
-For detailed setup guide, see [LOCAL_SETUP.md](./docs/LOCAL_SETUP.md)
+**First-party scenario: iframe still shows `iframe-app.local`**
+- The iframe origin is injected at runtime via `IFRAME_ORIGIN`. Verify it is set correctly:
+  ```bash
+  docker compose -f docker-compose.first-party-domain.yml config | grep IFRAME_ORIGIN
+  ```
+- Restart the containers after any config change: `docker compose -f docker-compose.first-party-domain.yml restart domain-a`

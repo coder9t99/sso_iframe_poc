@@ -9,12 +9,16 @@ app.local:443 {
 
 iframe-app.local:443 {
   tls internal
-  reverse_proxy domain-b:3002
+  reverse_proxy domain-b:3002 {
+    header_up X-Forwarded-Proto https
+  }
 }
 
 idp.local:443 {
   tls internal
-  reverse_proxy domain-c:3003
+  reverse_proxy domain-c:3003 {
+    header_up X-Forwarded-Proto https
+  }
 }
 
 localhost:443 {

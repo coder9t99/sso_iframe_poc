@@ -21,7 +21,7 @@
 <body>
   <div class="container">
     <h1>Login</h1>
-    <form method="POST" action="/login">
+    <form method="POST" action="/login" id="loginForm">
       <div class="form-group">
         <label for="login_hint">Email</label>
         <input type="email" id="login_hint" name="login_hint" required value="user@example.com">
@@ -30,6 +30,8 @@
         <label for="password">Password</label>
         <input type="password" id="password" name="password" required value="password">
       </div>
+      <input type="hidden" id="return_to" name="return_to" value="">
+      <input type="hidden" id="interaction" name="interaction" value="{{interaction}}">
       <button type="submit">Sign In</button>
       <div class="hint">
         <strong>Demo credentials:</strong><br>
@@ -38,5 +40,22 @@
       </div>
     </form>
   </div>
+
+  <script>
+    // Extract URL parameters and populate hidden fields
+    const params = new URLSearchParams(window.location.search);
+
+    // Handle interaction parameter for OIDC flow
+    const interaction = params.get('interaction');
+    if (interaction) {
+      document.getElementById('interaction').value = interaction;
+    }
+
+    // Handle return_to parameter for custom session flow
+    const returnTo = params.get('return_to');
+    if (returnTo) {
+      document.getElementById('return_to').value = returnTo;
+    }
+  </script>
 </body>
 </html>
