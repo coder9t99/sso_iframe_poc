@@ -5,11 +5,11 @@
   <div class="info">
     <strong>What's happening here:</strong>
     <ul>
-      <li>Domain A (this page) runs at <code>app.local</code></li>
-      <li>Domain B (iframe app) runs at <code>iframe-app.local</code></li>
-      <li>Domain C (IDP) runs at <code>idp.local</code></li>
-      <li>All three are on different domains (simulating real-world setup)</li>
-      <li>IDP session cookie is set with <code>SameSite=None</code> to enable cross-domain access</li>
+      <li>This page (Domain A) runs at <code>{{currentOrigin}}</code></li>
+      <li>The iframe application runs at <code>{{iframeOrigin}}</code></li>
+      <li>The OIDC Identity Provider is <code>{{oidcIssuer}}</code></li>
+      <li>All applications are on different domains (simulating real-world setup)</li>
+      <li>The IDP session cookie is sent automatically across domains when configured with <code>SameSite=None; Secure</code></li>
     </ul>
   </div>
 

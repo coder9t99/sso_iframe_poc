@@ -60,9 +60,18 @@ app.use((req, res, next) => {
 // Landing page
 app.get('/', (req, res) => {
   const layoutContent = require('fs').readFileSync(path.join(__dirname, 'views', 'layout.html'), 'utf-8');
-  const landingContent = require('fs').readFileSync(path.join(__dirname, 'views', 'landing.html'), 'utf-8');
+  let landingContent = require('fs').readFileSync(path.join(__dirname, 'views', 'landing.html'), 'utf-8');
 
   const user = req.session.user || null;
+  const currentOrigin = `${req.protocol}://${req.get('host')}`;
+  const iframeOrigin = process.env.IFRAME_ORIGIN || 'https://iframe-app.local';
+  const oidcIssuer = process.env.OIDC_ISSUER || 'https://idp.local';
+
+  // Substitute template variables in landing content
+  landingContent = landingContent
+    .replace(/{{currentOrigin}}/g, currentOrigin)
+    .replace(/{{iframeOrigin}}/g, iframeOrigin)
+    .replace(/{{oidcIssuer}}/g, oidcIssuer);
 
   let navHtml = user
     ? `<span style="color: #666;">Hello, ${escapeHtml(user.name)}</span><a href="/logout">Logout</a>`
