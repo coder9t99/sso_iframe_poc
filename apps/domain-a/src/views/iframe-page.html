@@ -4,10 +4,9 @@
   <div class="info">
     <strong>How this works:</strong>
     <ul>
-      <li>The iframe below is from Domain B (<code>iframe-app.local</code>)</li>
-      <li>It will attempt to authenticate with Domain C (IDP) <strong>silently</strong></li>
-      <li>The IDP's <code>SameSite=None</code> cookie will be sent automatically by the browser</li>
-      <li>No login prompt should appear</li>
+      <li>The iframe below is loaded from the iframe application</li>
+      <li>It will attempt to authenticate with the IDP <strong>silently</strong> (no login prompt)</li>
+      <li>The IDP session cookie is sent automatically by the browser</li>
     </ul>
   </div>
 
@@ -23,8 +22,8 @@
     <strong>Debug Info:</strong>
     <p>Open your browser's DevTools (F12) and:</p>
     <ul>
-      <li><strong>Network Tab:</strong> Watch for the request from iframe to <code>idp.local/userinfo</code></li>
-      <li><strong>Cookie Tab:</strong> Look for the <code>session</code> cookie with <code>SameSite=None; Secure</code></li>
+      <li><strong>Network Tab:</strong> Watch for the silent auth redirect from the iframe to the IDP</li>
+      <li><strong>Cookie Tab:</strong> Inspect the IDP session cookie's <code>SameSite</code> attribute</li>
       <li><strong>Console Tab:</strong> Messages from iframe confirming authentication</li>
     </ul>
   </div>

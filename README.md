@@ -245,17 +245,78 @@ docker compose -f docker-compose.first-party-domain.yml down
 
 ---
 
+## Scenario 4: Auth0 IDP, `SameSite=Lax`
+
+**Expected result:** Silent SSO ✅ works — Auth0 handles session management with appropriate cross-origin cookie settings; additionally, both applications share `site.local` as their eTLD+1.
+
+> Requires the `*.site.local` entries in your hosts file (same as Scenario 3).
+
+### Prerequisites
+
+1. **Create an Auth0 application:**
+   - Sign up / log in at [auth0.com](https://auth0.com)
+   - Go to **Dashboard → Applications → Applications → Create Application**
+   - Select **Regular Web Applications**
+   - Give it a name (e.g., "Silent SSO POC")
+
+2. **Configure allowed callback URLs in Auth0:**
+   - In your application settings, find **Allowed Callback URLs**
+   - Add both:
+     ```
+     https://app.site.local/callback
+     https://iframe.site.local/callback
+     ```
+   - Save
+
+3. **Copy credentials into `docker-compose.auth0.yml`:**
+   - Find **Client ID**, **Client Secret**, and your **Auth0 Domain** in the application settings (e.g., `your-tenant.us.auth0.com`)
+   - Open `docker-compose.auth0.yml` and replace:
+     - `<YOUR_AUTH0_DOMAIN>` → your Auth0 domain
+     - `<YOUR_AUTH0_CLIENT_ID>` → your Client ID
+     - `<YOUR_AUTH0_CLIENT_SECRET>` → your Client Secret
+   - **Note:** If you need two separate applications for domain-a and domain-b, create a second application and fill in different credentials for `domain-b`. For simplicity, you can also use the same credentials for both (they're both registered clients in the same Auth0 tenant).
+
+### Run
+
+```bash
+docker compose -f docker-compose.auth0.yml up
+```
+
+### Test
+
+1. Open **https://app.site.local** in your browser
+2. Click **Login** → **Initiate OIDC Login**
+3. You are redirected to **Auth0's Universal Login** — log in with your Auth0 account
+4. After successful authentication, you are redirected back to `app.site.local` and shown the dashboard
+5. Click **Iframe Demo** (or go to `https://app.site.local/iframe-page`)
+6. The iframe loads and **silently authenticates** — no Auth0 login prompt appears
+7. The iframe displays the authenticated user's details
+
+**Why it works:** Auth0's session cookies are configured with `SameSite=None; Secure` by default to support cross-origin scenarios. Additionally, since both `app.site.local` and `iframe.site.local` share the registrable domain `site.local`, they are considered same-site by the browser — even `SameSite=Lax` cookies are sent.
+
+**Verify in DevTools (F12 → Application → Cookies):**
+- Inspect cookies on `auth0.com` (or your Auth0 custom domain if configured)
+- The session cookie should be present with `SameSite: None; Secure` or `SameSite: Lax`
+
+### Stop
+
+```bash
+docker compose -f docker-compose.auth0.yml down
+```
+
+---
+
 ## Side-by-side comparison
 
-| | Scenario 1 | Scenario 2 | Scenario 3 |
-|---|---|---|---|
-| **Compose file** | `docker-compose.yml` | `docker-compose.samesite-lax.yml` | `docker-compose.first-party-domain.yml` |
-| **Host app** | `app.local` | `app.local` | `app.site.local` |
-| **Iframe app** | `iframe-app.local` | `iframe-app.local` | `iframe.site.local` |
-| **IDP** | `idp.local` | `idp.local` | `idp.site.local` |
-| **Cookie `SameSite`** | `None` | `Lax` | `Lax` |
-| **Same eTLD+1?** | No | No | Yes (`site.local`) |
-| **Silent SSO result** | ✅ Works | ❌ `login_required` | ✅ Works |
+| | Scenario 1 | Scenario 2 | Scenario 3 | Scenario 4 |
+|---|---|---|---|---|
+| **Compose file** | `docker-compose.yml` | `docker-compose.samesite-lax.yml` | `docker-compose.first-party-domain.yml` | `docker-compose.auth0.yml` |
+| **Host app** | `app.local` | `app.local` | `app.site.local` | `app.site.local` |
+| **Iframe app** | `iframe-app.local` | `iframe-app.local` | `iframe.site.local` | `iframe.site.local` |
+| **IDP** | `idp.local` (self-hosted) | `idp.local` (self-hosted) | `idp.site.local` (self-hosted) | Auth0 (cloud) |
+| **Cookie `SameSite`** | `None` | `Lax` | `Lax` | `None` (Auth0 default) |
+| **Same eTLD+1?** | No | No | Yes (`site.local`) | Yes (`site.local`) |
+| **Silent SSO result** | ✅ Works | ❌ `login_required` | ✅ Works | ✅ Works |
 
 ---
 
