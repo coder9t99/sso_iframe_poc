@@ -4,27 +4,17 @@ version: '3.9'
 # instead of a self-hosted oidc-provider.
 #
 # This variant uses:
-# - app.site.local and iframe.site.local (same eTLD+1 → first-party domain relationship)
+# - app.local (host app) and iframe-app.local (iframe app) — different eTLD+1, cross-domain
 # - Auth0 tenant for authentication (no domain-c container)
 #
-# Prerequisites:
-# 1. Create an Auth0 Regular Web Application:
-#    - Go to https://manage.auth0.com/dashboard
-#    - Applications → Applications → Create Application → Regular Web Applications
-# 2. Configure allowed callback URLs in Auth0:
-#    - https://app.site.local/callback
-#    - https://iframe.site.local/callback
-# 3. Fill in the placeholder values below:
-#    - Replace <YOUR_AUTH0_DOMAIN> with your Auth0 domain (e.g., your-tenant.us.auth0.com)
-#    - Replace <YOUR_AUTH0_CLIENT_ID> with the Client ID from your application
-#    - Replace <YOUR_AUTH0_CLIENT_SECRET> with the Client Secret from your application
+# See AUTH0-SETUP.md for detailed Auth0 configuration instructions.
 #
 # Run with:
 #   docker compose -f docker-compose.auth0.yml up
 #
 # Add these entries to /etc/hosts before running:
-#   127.0.0.1  app.site.local
-#   127.0.0.1  iframe.site.local
+#   127.0.0.1  app.local
+#   127.0.0.1  iframe-app.local
 
 services:
   caddy:
@@ -34,14 +24,14 @@ services:
       - "443:443"
       - "80:80"
     volumes:
-      - ./caddy/Caddyfile.auth0:/etc/caddy/Caddyfile:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data_auth0:/data
       - caddy_config_auth0:/config
     networks:
       sso-network:
         aliases:
-          - app.site.local
-          - iframe.site.local
+          - app.local
+          - iframe-app.local
     depends_on:
       - domain-a
       - domain-b
@@ -57,9 +47,9 @@ services:
       - OIDC_ISSUER=https://<YOUR_AUTH0_DOMAIN>/
       - OIDC_CLIENT_ID=<YOUR_AUTH0_CLIENT_ID>
       - OIDC_CLIENT_SECRET=<YOUR_AUTH0_CLIENT_SECRET>
-      - OIDC_REDIRECT_URI=https://app.site.local/callback
+      - OIDC_REDIRECT_URI=https://app.local/callback
       - SESSION_SECRET=dev-secret-domain-a
-      - IFRAME_ORIGIN=https://iframe.site.local
+      - IFRAME_ORIGIN=https://iframe-app.local
     expose:
       - "3001"
     ports:
@@ -80,9 +70,9 @@ services:
       - OIDC_ISSUER=https://<YOUR_AUTH0_DOMAIN>/
       - OIDC_CLIENT_ID=<YOUR_AUTH0_CLIENT_ID>
       - OIDC_CLIENT_SECRET=<YOUR_AUTH0_CLIENT_SECRET>
-      - OIDC_REDIRECT_URI=https://iframe.site.local/callback
+      - OIDC_REDIRECT_URI=https://iframe-app.local/callback
       - SESSION_SECRET=dev-secret-domain-b
-      - PARENT_ORIGIN=https://app.site.local
+      - PARENT_ORIGIN=https://app.local
     expose:
       - "3002"
     ports:
