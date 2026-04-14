@@ -1,4 +1,4 @@
-version: '3.9'
+version: "3.9"
 
 # Auth0 Variant: Demonstrates silent SSO using Auth0 as the IDP
 # instead of a self-hosted oidc-provider.
@@ -44,9 +44,9 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3001
-      - OIDC_ISSUER=https://<YOUR_AUTH0_DOMAIN>/
-      - OIDC_CLIENT_ID=<YOUR_AUTH0_CLIENT_ID>
-      - OIDC_CLIENT_SECRET=<YOUR_AUTH0_CLIENT_SECRET>
+      - OIDC_ISSUER=https://dev-wlelzkcs.au.auth0.com/
+      - OIDC_CLIENT_ID=QXPyF9UMU1nThvlf55P1i8DpyHlH6uTb
+      - OIDC_CLIENT_SECRET=iHzljgrldVCkBpZeybCakYgZ5SAEyUVBX9jtgoaQvJOU0LUfA9d0EUzJ7Txf156K
       - OIDC_REDIRECT_URI=https://app.local/callback
       - SESSION_SECRET=dev-secret-domain-a
       - IFRAME_ORIGIN=https://iframe-app.local
@@ -67,9 +67,9 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3002
-      - OIDC_ISSUER=https://<YOUR_AUTH0_DOMAIN>/
-      - OIDC_CLIENT_ID=<YOUR_AUTH0_CLIENT_ID>
-      - OIDC_CLIENT_SECRET=<YOUR_AUTH0_CLIENT_SECRET>
+      - OIDC_ISSUER=https://dev-wlelzkcs.au.auth0.com/
+      - OIDC_CLIENT_ID=QXPyF9UMU1nThvlf55P1i8DpyHlH6uTb
+      - OIDC_CLIENT_SECRET=iHzljgrldVCkBpZeybCakYgZ5SAEyUVBX9jtgoaQvJOU0LUfA9d0EUzJ7Txf156K
       - OIDC_REDIRECT_URI=https://iframe-app.local/callback
       - SESSION_SECRET=dev-secret-domain-b
       - PARENT_ORIGIN=https://app.local

@@ -27,7 +27,7 @@ module.exports = (req, res) => {
   </div>
 
   <script>
-    fetch('/api/check-idp-session', {
+    fetch('https://idp.local/session/check', {
       method: 'GET',
       credentials: 'include'
     })

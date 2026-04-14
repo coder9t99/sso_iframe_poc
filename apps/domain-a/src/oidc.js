@@ -20,7 +20,7 @@ async function initializeClient(maxRetries = 30) {
     } catch (err) {
       if (attempt < maxRetries) {
         const delay = Math.min(1000 * attempt, 5000); // Exponential backoff, max 5s
-        console.log(`OIDC discovery failed (attempt ${attempt}/${maxRetries}), retrying in ${delay}ms...`);
+        console.log(`OIDC discovery failed (attempt ${attempt}/${maxRetries}), retrying in ${delay}ms...`, err.message);
         await new Promise(resolve => setTimeout(resolve, delay));
       } else {
         throw err;
